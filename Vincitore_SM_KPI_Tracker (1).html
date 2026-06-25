@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vincitore — Social Media KPI Tracker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f2f1ee;color:#1a1a1a;font-size:13px;padding:20px}
+.wrap{max-width:1160px;margin:0 auto}
+
+/* Header */
+.hdr{background:#1b2a4a;border-radius:12px;padding:18px 24px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center}
+.hdr-title{color:#fff;font-size:18px;font-weight:700}
+.hdr-sub{color:#c9a84c;font-size:11px;margin-top:3px;letter-spacing:.05em;text-transform:uppercase}
+.hdr-right{text-align:right}
+.hdr-right .role{color:#c9a84c;font-size:10px;letter-spacing:.05em;text-transform:uppercase}
+.hdr-right .name{color:#fff;font-size:13px;font-weight:600;margin-top:2px}
+.hdr-right .save{color:#aaa;font-size:10px;margin-top:4px}
+.save-flash{color:#0f6e56;font-size:10px;opacity:0;transition:opacity .3s;margin-left:6px}
+
+/* Page tabs */
+.page-tabs{display:flex;gap:8px;margin-bottom:14px}
+.page-tab{flex:1;padding:12px 16px;border-radius:10px;cursor:pointer;border:1.5px solid #e0dfd9;background:#fff;transition:all .15s;text-align:center}
+.page-tab .tab-label{font-size:10px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-bottom:3px}
+.page-tab .tab-name{font-size:14px;font-weight:600}
+.page-tab.retail.active{border-color:#8B2252;background:#FBF0F5}
+.page-tab.retail .tab-label{color:#8B2252}
+.page-tab.retail .tab-name{color:#8B2252}
+.page-tab.comm.active{border-color:#1b2a4a;background:#E8EDF4}
+.page-tab.comm .tab-label{color:#1b2a4a}
+.page-tab.comm .tab-name{color:#1b2a4a}
+.page-tab:not(.active){opacity:.6}
+
+/* Month selector */
+.month-bar{display:flex;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.month-btn{padding:6px 14px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid #ddd;background:#fff;color:#666;transition:all .15s}
+.month-btn.active{background:#1b2a4a;color:#fff;border-color:#1b2a4a}
+.month-btn.retail-active{background:#8B2252;color:#fff;border-color:#8B2252}
+.month-label{font-size:11px;font-weight:700;color:#999;letter-spacing:.06em;text-transform:uppercase;margin-right:4px}
+.add-month{padding:6px 12px;border-radius:20px;font-size:11px;cursor:pointer;border:0.5px dashed #bbb;background:transparent;color:#999}
+.add-month:hover{background:#f0f0ec;color:#555}
+
+/* Cards */
+.card{background:#fff;border-radius:12px;padding:18px 20px;margin-bottom:14px;border:0.5px solid #e0dfd9}
+.sec{font-size:10px;font-weight:700;letter-spacing:.09em;color:#999;text-transform:uppercase;margin-bottom:12px}
+
+/* Summary KPI row */
+.summary-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:16px}
+.skpi{background:#f7f6f2;border-radius:10px;padding:12px 14px;border:0.5px solid #e8e7e2;position:relative}
+.skpi-label{font-size:10px;color:#888;margin-bottom:4px}
+.skpi-val{font-size:22px;font-weight:700;color:#1b2a4a}
+.skpi-target{font-size:10px;color:#bbb;margin-top:3px}
+.skpi-status{position:absolute;top:10px;right:10px;font-size:9px;font-weight:700;padding:2px 6px;border-radius:20px}
+.s-ahead{background:#e1f5ee;color:#0f6e56}
+.s-behind{background:#fdecea;color:#7a1a0a}
+.s-on{background:#faeeda;color:#854f0b}
+.s-new{background:#f0f0ec;color:#777}
+
+/* KPI Table */
+.kpi-tbl{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:10px}
+.kpi-tbl th{font-size:10px;font-weight:700;color:#fff;background:#1b2a4a;padding:8px 10px;text-align:left;white-space:nowrap}
+.kpi-tbl th.retail-hdr{background:#8B2252}
+.kpi-tbl td{padding:8px 10px;border-bottom:0.5px solid #f0f0ec;vertical-align:middle}
+.kpi-tbl tr:last-child td{border-bottom:none}
+.kpi-tbl tr:hover td{background:#fafaf8}
+.kpi-name{font-weight:600;color:#1b2a4a;font-size:12px}
+.kpi-metric{font-size:10px;color:#888;margin-top:2px}
+.kpi-freq{display:inline-block;font-size:9px;padding:1px 6px;border-radius:20px;background:#f0f0ec;color:#666;font-weight:500}
+.kpi-freq.weekly{background:#e6f1fb;color:#185fa5}
+.kpi-freq.monthly{background:#e1f5ee;color:#0f6e56}
+.kpi-freq.perreel{background:#eeedfe;color:#3c3489}
+.kpi-freq.perpost{background:#faeeda;color:#854f0b}
+.target-chip{font-size:10px;color:#888;white-space:nowrap}
+.target-m1{color:#854f0b;font-weight:600}
+.target-m3{color:#0f6e56;font-weight:600}
+
+/* Week inputs */
+.week-inputs{display:flex;gap:4px;align-items:center}
+.week-inp{width:54px;text-align:center;border:0.5px solid #e0dfd9;border-radius:6px;padding:4px 4px;font-size:12px;font-family:inherit;color:#1b2a4a;background:#fff}
+.week-inp:focus{outline:none;border-color:#185fa5;background:#f0f7ff}
+.week-inp.retail:focus{border-color:#8B2252;background:#FBF0F5}
+.week-avg{font-size:11px;font-weight:600;color:#1b2a4a;width:48px;text-align:center;padding:4px}
+
+/* Progress bar */
+.prog-wrap{display:flex;align-items:center;gap:6px;min-width:120px}
+.prog-bg{flex:1;height:7px;background:#f0f0ec;border-radius:4px;overflow:hidden}
+.prog-fill{height:7px;border-radius:4px;transition:width .4s}
+.prog-pct{font-size:10px;font-weight:600;width:34px;text-align:right}
+
+/* Status badges */
+.badge{display:inline-block;font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.b-ahead{background:#e1f5ee;color:#0f6e56}
+.b-on{background:#faeeda;color:#854f0b}
+.b-behind{background:#fdecea;color:#7a1a0a}
+.b-new{background:#f0f0ec;color:#777}
+
+/* Chart */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.chart-wrap{position:relative;height:200px}
+
+/* Divider */
+.divider{border:none;border-top:0.5px solid #ebebeb;margin:14px 0}
+
+/* Notes */
+.notes-inp{width:100%;border:0.5px solid #e0dfd9;border-radius:6px;padding:6px 10px;font-size:12px;font-family:inherit;resize:vertical;min-height:40px;color:#333}
+.notes-inp:focus{outline:none;border-color:#185fa5}
+.notes-inp.retail:focus{border-color:#8B2252}
+
+/* Platform indicator */
+.plat{display:inline-block;font-size:9px;padding:1px 5px;border-radius:20px;font-weight:600;margin-right:3px}
+.ig{background:#fce4f3;color:#8B2252}.fb{background:#e6f1fb;color:#185fa5}.li{background:#e0ecf8;color:#0a66c2}
+
+/* Enquiries tracker */
+.enq-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.enq-box{background:#f7f6f2;border-radius:10px;padding:14px;border:0.5px solid #e8e7e2}
+.enq-title{font-size:12px;font-weight:700;color:#1b2a4a;margin-bottom:10px}
+.enq-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.enq-tbl th{font-size:9px;font-weight:700;color:#999;padding:5px 8px;border-bottom:1px solid #eee;text-align:left}
+.enq-tbl td{padding:5px 8px;border-bottom:0.5px solid #f0f0ec;vertical-align:top}
+.enq-tbl tr:last-child td{border-bottom:none}
+.enq-inp{border:none;background:transparent;font-size:11px;font-family:inherit;width:100%;color:#333}
+.enq-inp:focus{outline:none;background:#f0f7ff;border-radius:3px}
+.btn-add-enq{font-size:10px;padding:4px 10px;border:0.5px dashed #bbb;background:transparent;border-radius:20px;cursor:pointer;color:#888;margin-top:6px}
+.btn-add-enq:hover{background:#f0f0ec}
+.btn-del{background:#fdecea;color:#7a1a0a;border:none;border-radius:20px;padding:1px 7px;font-size:10px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="hdr">
+  <div>
+    <div class="hdr-sub">Vincitore Real Estate Development</div>
+    <div class="hdr-title">Social Media KPI Tracker</div>
+    <div style="color:#aaa;font-size:11px;margin-top:3px">Based on Social Media Strategy Brief</div>
+  </div>
+  <div class="hdr-right">
+    <div class="role">Social Media Manager</div>
+    <div class="name">Vagisha</div>
+    <div class="save">All edits auto-save <span id="saveFlash" class="save-flash">Saved ✓</span></div>
+  </div>
+</div>
+
+<!-- PAGE TABS -->
+<div class="page-tabs">
+  <div class="page-tab retail active" id="tabRetail" onclick="switchPage('retail')">
+    <div class="tab-label">🏪 Page 1</div>
+    <div class="tab-name">Vincitore Retail Collection</div>
+  </div>
+  <div class="page-tab comm" id="tabComm" onclick="switchPage('comm')">
+    <div class="tab-label">🏠 Page 2</div>
+    <div class="tab-name">Vincitore Community</div>
+  </div>
+</div>
+
+<!-- MONTH SELECTOR -->
+<div class="month-bar">
+  <span class="month-label">Month</span>
+  <div id="monthBtns"></div>
+  <button class="add-month" onclick="addMonth()">+ Add Month</button>
+</div>
+
+<!-- CONTENT AREA -->
+<div id="pageContent"></div>
+
+<div style="background:#1b2a4a;border-radius:10px;padding:16px 24px;margin-top:20px;display:flex;justify-content:space-between;align-items:center">
+  <div>
+    <div style="color:#c9a84c;font-size:10px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px">Head of Marketing</div>
+    <div style="color:#fff;font-size:16px;font-weight:700">Sherif Hegazy</div>
+    <div style="color:#aaa;font-size:11px;margin-top:2px">Vincitore Real Estate Development</div>
+  </div>
+  <div style="text-align:right;color:#aaa;font-size:11px">
+    <div>pm@vincitorerealty.com</div>
+    <div>www.vincitorerealty.com</div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ════ STATE ════
+function load(k){try{return JSON.parse(localStorage.getItem('vkpi2_'+k)||'null')}catch{return null}}
+function save(k,v){localStorage.setItem('vkpi2_'+k,JSON.stringify(v));flash()}
+function flash(){const f=document.getElementById('saveFlash');f.style.opacity=1;setTimeout(()=>f.style.opacity=0,1500)}
+
+let currentPage = load('currentPage') || 'retail';
+let currentMonth = load('currentMonth') || 1;
+let totalMonths = load('totalMonths') || 3;
+
+// ════ KPI DEFINITIONS ════
+const KPI_DEF = {
+  retail: [
+    {id:'ig_fol', name:'Instagram Followers', metric:'Total IG followers', freq:'weekly', m1:'200+', m3:'500+', m1n:200, m3n:500, plats:['ig']},
+    {id:'li_fol', name:'LinkedIn Followers', metric:'Total LinkedIn followers', freq:'weekly', m1:'100+', m3:'300+', m1n:100, m3n:300, plats:['li']},
+    {id:'fb_fol', name:'Facebook Followers', metric:'Total Facebook followers', freq:'weekly', m1:'150+', m3:'400+', m1n:150, m3n:400, plats:['fb']},
+    {id:'reach', name:'Organic Reach', metric:'Monthly organic reach (IG)', freq:'monthly', m1:'5,000+', m3:'15,000+', m1n:5000, m3n:15000, plats:['ig']},
+    {id:'eng', name:'Engagement Rate', metric:'Likes + Comments + Shares / Reach', freq:'weekly', m1:'3%+', m3:'5%+', m1n:3, m3n:5, unit:'%', plats:['ig']},
+    {id:'stories', name:'Story Views', metric:'Avg. story views per story', freq:'weekly', m1:'50+', m3:'150+', m1n:50, m3n:150, plats:['ig']},
+    {id:'reels', name:'Reel Views', metric:'Avg. reel views', freq:'perreel', m1:'500+', m3:'2,000+', m1n:500, m3n:2000, plats:['ig']},
+    {id:'dms', name:'Link Clicks / DMs', metric:'Profile clicks or DMs received', freq:'monthly', m1:'10/mo', m3:'30+/mo', m1n:10, m3n:30, plats:['ig']},
+    {id:'leads', name:'Organic Leasing Enquiries', metric:'Leads from social (not paid)', freq:'monthly', m1:'3/mo', m3:'10+/mo', m1n:3, m3n:10, plats:['ig','fb','li']},
+    {id:'visits', name:'Profile Visits', metric:'Monthly profile visits (IG)', freq:'monthly', m1:'300+', m3:'1,000+', m1n:300, m3n:1000, plats:['ig']},
+  ],
+  comm: [
+    {id:'ig_fol', name:'Instagram Followers', metric:'Total IG followers', freq:'weekly', m1:'300+', m3:'700+', m1n:300, m3n:700, plats:['ig']},
+    {id:'li_fol', name:'LinkedIn Followers', metric:'Total LinkedIn followers', freq:'weekly', m1:'150+', m3:'400+', m1n:150, m3n:400, plats:['li']},
+    {id:'fb_fol', name:'Facebook Followers', metric:'Total Facebook followers', freq:'weekly', m1:'200+', m3:'500+', m1n:200, m3n:500, plats:['fb']},
+    {id:'reach', name:'Organic Reach', metric:'Monthly organic reach (IG)', freq:'monthly', m1:'8,000+', m3:'20,000+', m1n:8000, m3n:20000, plats:['ig']},
+    {id:'eng', name:'Engagement Rate', metric:'Likes + Comments + Shares / Reach', freq:'weekly', m1:'4%+', m3:'6%+', m1n:4, m3n:6, unit:'%', plats:['ig']},
+    {id:'stories', name:'Story Views', metric:'Avg. story views per story', freq:'weekly', m1:'80+', m3:'200+', m1n:80, m3n:200, plats:['ig']},
+    {id:'reels', name:'Reel Views', metric:'Avg. reel views', freq:'perreel', m1:'800+', m3:'3,000+', m1n:800, m3n:3000, plats:['ig']},
+    {id:'dms', name:'Link Clicks / DMs', metric:'Profile clicks or DMs received', freq:'monthly', m1:'15/mo', m3:'40+/mo', m1n:15, m3n:40, plats:['ig']},
+    {id:'leads', name:'Organic Leasing Enquiries', metric:'Apartment enquiries from social', freq:'monthly', m1:'5/mo', m3:'15+/mo', m1n:5, m3n:15, plats:['ig','fb','li']},
+    {id:'saves', name:'Saves / Shares per Post', metric:'Avg. saves + shares per post', freq:'perpost', m1:'20+', m3:'60+', m1n:20, m3n:60, plats:['ig']},
+  ]
+};
+
+const FREQ_LABELS = {weekly:'Weekly',monthly:'Monthly',perreel:'Per Reel',perpost:'Per Post'};
+const FREQ_CLASSES = {weekly:'weekly',monthly:'monthly',perreel:'perreel',perpost:'perpost'};
+const PAGE_COLOR = {retail:'#8B2252', comm:'#1b2a4a'};
+const PAGE_LIGHT = {retail:'#FBF0F5', comm:'#E8EDF4'};
+
+// ════ DATA HELPERS ════
+function dataKey(page, month, kpiId, week) {
+  return week !== undefined ? `${page}_m${month}_${kpiId}_w${week}` : `${page}_m${month}_${kpiId}`;
+}
+function getVal(page, month, kpiId, week) {
+  const v = load(dataKey(page, month, kpiId, week));
+  return v !== null ? v : '';
+}
+function setVal(page, month, kpiId, week, val) {
+  save(dataKey(page, month, kpiId, week), val);
+}
+
+function getLatestVal(page, month, kpiId, freq) {
+  if(freq === 'monthly' || freq === 'perreel' || freq === 'perpost') {
+    return parseFloat(getVal(page, month, kpiId)) || 0;
+  }
+  // weekly — latest non-empty week
+  let latest = 0;
+  for(let w=4;w>=1;w--){
+    const v = parseFloat(getVal(page, month, kpiId, w));
+    if(v > 0){ latest = v; break; }
+  }
+  return latest;
+}
+
+function getTarget(kpi, month) {
+  // interpolate between m1 and m3
+  if(month <= 1) return kpi.m1n;
+  if(month >= 3) return kpi.m3n;
+  return Math.round(kpi.m1n + (kpi.m3n - kpi.m1n) * ((month-1)/2));
+}
+
+function calcStatus(val, target) {
+  if(!val) return 'new';
+  const pct = val / target;
+  if(pct >= 1) return 'ahead';
+  if(pct >= 0.7) return 'on';
+  return 'behind';
+}
+
+function statusLabel(s) {
+  return {ahead:'Ahead of target', on:'On track', behind:'Behind target', new:'No data yet'}[s];
+}
+function statusClass(s) {
+  return {ahead:'b-ahead', on:'b-on', behind:'b-behind', new:'b-new'}[s];
+}
+function statusSClass(s) {
+  return {ahead:'s-ahead', on:'s-on', behind:'s-behind', new:'s-new'}[s];
+}
+
+// ════ MONTH BUTTONS ════
+function renderMonthBtns() {
+  const wrap = document.getElementById('monthBtns');
+  wrap.innerHTML = '';
+  wrap.style.display = 'flex';
+  wrap.style.gap = '6px';
+  wrap.style.flexWrap = 'wrap';
+  for(let m=1; m<=totalMonths; m++) {
+    const btn = document.createElement('button');
+    btn.className = 'month-btn' + (m === currentMonth ? (currentPage==='retail'?' retail-active':' active') : '');
+    btn.textContent = 'Month ' + m;
+    btn.onclick = () => { currentMonth = m; save('currentMonth', m); renderAll(); };
+    wrap.appendChild(btn);
+  }
+}
+function addMonth() {
+  totalMonths++;
+  save('totalMonths', totalMonths);
+  currentMonth = totalMonths;
+  save('currentMonth', currentMonth);
+  renderAll();
+}
+
+// ════ SWITCH PAGE ════
+function switchPage(page) {
+  currentPage = page;
+  save('currentPage', page);
+  document.getElementById('tabRetail').classList.toggle('active', page==='retail');
+  document.getElementById('tabComm').classList.toggle('active', page==='comm');
+  renderAll();
+}
+
+// ════ MAIN RENDER ════
+function renderAll() {
+  renderMonthBtns();
+  renderContent();
+}
+
+function renderContent() {
+  const p = currentPage;
+  const m = currentMonth;
+  const kpis = KPI_DEF[p];
+  const color = PAGE_COLOR[p];
+  const light = PAGE_LIGHT[p];
+  const isRetail = p === 'retail';
+
+  // Build summary stats
+  let summaryHTML = `<div class="summary-row">`;
+  const summaryKpis = kpis.filter(k=>['ig_fol','reach','eng','dms','leads'].includes(k.id));
+  summaryKpis.forEach(kpi=>{
+    const val = getLatestVal(p, m, kpi.id, kpi.freq);
+    const tgt = getTarget(kpi, m);
+    const st = calcStatus(val, tgt);
+    const pct = val ? Math.min(Math.round(val/tgt*100),999) : 0;
+    const displayVal = val ? (kpi.unit==='%' ? val+'%' : val.toLocaleString()) : '—';
+    summaryHTML += `<div class="skpi">
+      <div class="skpi-label">${kpi.name}</div>
+      <div class="skpi-val" style="color:${color}">${displayVal}</div>
+      <div class="skpi-target">Target: ${kpi.freq==='monthly'||kpi.freq==='perreel'||kpi.freq==='perpost'?kpi.m1n:(kpi.m1n)}+ this month</div>
+      <span class="skpi-status ${statusSClass(st)}">${st==='new'?'—':pct+'%'}</span>
+    </div>`;
+  });
+  summaryHTML += `</div>`;
+
+  // Build KPI table
+  let tableHTML = `<table class="kpi-tbl">
+    <thead><tr>
+      <th style="min-width:180px" class="${isRetail?'retail-hdr':''}">KPI</th>
+      <th class="${isRetail?'retail-hdr':''}">Platform</th>
+      <th class="${isRetail?'retail-hdr':''}">Freq.</th>
+      <th class="${isRetail?'retail-hdr':''}">M1 Target</th>
+      <th class="${isRetail?'retail-hdr':''}">M3 Target</th>
+      <th style="min-width:240px" class="${isRetail?'retail-hdr':''}">Week 1 &nbsp; Week 2 &nbsp; Week 3 &nbsp; Week 4</th>
+      <th class="${isRetail?'retail-hdr':''}">This Month</th>
+      <th style="min-width:150px" class="${isRetail?'retail-hdr':''}">vs Target</th>
+      <th class="${isRetail?'retail-hdr':''}">Status</th>
+    </tr></thead><tbody>`;
+
+  kpis.forEach(kpi=>{
+    const tgt = getTarget(kpi, m);
+    const isWeekly = kpi.freq === 'weekly';
+    const monthVal = isWeekly ? getLatestVal(p,m,kpi.id,kpi.freq) : (parseFloat(getVal(p,m,kpi.id))||0);
+    const st = calcStatus(monthVal, tgt);
+    const pct = monthVal ? Math.min(Math.round(monthVal/tgt*100),100) : 0;
+    const progColor = st==='ahead'?'#0f6e56':st==='on'?'#c9a84c':'#dc3545';
+
+    const platsHTML = kpi.plats.map(pl=>`<span class="plat ${pl}">${pl.toUpperCase()}</span>`).join('');
+    const freqHTML = `<span class="kpi-freq ${FREQ_CLASSES[kpi.freq]}">${FREQ_LABELS[kpi.freq]}</span>`;
+
+    // Week inputs
+    let weekInputsHTML = '';
+    if(isWeekly) {
+      weekInputsHTML = `<div class="week-inputs">`;
+      for(let w=1;w<=4;w++){
+        const v = getVal(p,m,kpi.id,w);
+        weekInputsHTML += `<input type="number" class="week-inp${isRetail?' retail':''}" 
+          value="${v}" placeholder="W${w}" min="0"
+          onchange="setVal('${p}',${m},'${kpi.id}',${w},this.value);renderAll()"
+          title="Week ${w}">`;
+      }
+      weekInputsHTML += `</div>`;
+    } else {
+      const v = getVal(p,m,kpi.id);
+      weekInputsHTML = `<input type="number" class="week-inp${isRetail?' retail':''}" style="width:120px"
+        value="${v}" placeholder="Enter value" min="0"
+        onchange="setVal('${p}',${m},'${kpi.id}',undefined,this.value);renderAll()">`;
+    }
+
+    const displayVal = monthVal ? (kpi.unit==='%'?monthVal+'%':monthVal.toLocaleString()) : '—';
+
+    tableHTML += `<tr>
+      <td><div class="kpi-name">${kpi.name}</div><div class="kpi-metric">${kpi.metric}</div></td>
+      <td>${platsHTML}</td>
+      <td>${freqHTML}</td>
+      <td class="target-chip"><span class="target-m1">${kpi.m1}</span></td>
+      <td class="target-chip"><span class="target-m3">${kpi.m3}</span></td>
+      <td>${weekInputsHTML}</td>
+      <td style="font-weight:700;color:${color};font-size:13px">${displayVal}</td>
+      <td>
+        <div class="prog-wrap">
+          <div class="prog-bg"><div class="prog-fill" style="width:${pct}%;background:${progColor}"></div></div>
+          <div class="prog-pct" style="color:${progColor}">${monthVal?pct+'%':'—'}</div>
+        </div>
+      </td>
+      <td><span class="badge ${statusClass(st)}">${statusLabel(st)}</span></td>
+    </tr>`;
+  });
+  tableHTML += `</tbody></table>`;
+
+  // Follower chart data
+  const igFolData = Array.from({length:4},(_,w)=>parseFloat(getVal(p,m,'ig_fol',w+1))||null);
+  const liFolData = Array.from({length:4},(_,w)=>parseFloat(getVal(p,m,'li_fol',w+1))||null);
+  const fbFolData = Array.from({length:4},(_,w)=>parseFloat(getVal(p,m,'fb_fol',w+1))||null);
+  const engData   = Array.from({length:4},(_,w)=>parseFloat(getVal(p,m,'eng',w+1))||null);
+
+  // Organic enquiries tracker
+  const enqKey = `${p}_m${m}_enquiries`;
+  const enquiries = load(enqKey) || [];
+
+  let enqRows = enquiries.map((e,i)=>`<tr>
+    <td><input class="enq-inp" value="${e.date||''}" placeholder="dd mmm" style="width:65px" onchange="updateEnq('${enqKey}',${i},'date',this.value)"></td>
+    <td><input class="enq-inp" value="${e.name||''}" placeholder="Name / brand" onchange="updateEnq('${enqKey}',${i},'name',this.value)"></td>
+    <td><input class="enq-inp" value="${e.channel||''}" placeholder="IG / FB / LI" style="width:55px" onchange="updateEnq('${enqKey}',${i},'channel',this.value)"></td>
+    <td><input class="enq-inp" value="${e.type||''}" placeholder="Retail / Res." style="width:70px" onchange="updateEnq('${enqKey}',${i},'type',this.value)"></td>
+    <td><input class="enq-inp" value="${e.status||''}" placeholder="Follow-up / Done" onchange="updateEnq('${enqKey}',${i},'status',this.value)"></td>
+    <td><button class="btn-del" onclick="delEnq('${enqKey}',${i})">✕</button></td>
+  </tr>`).join('');
+
+  // Weekly notes
+  const notesKey = `${p}_m${m}_notes`;
+  const notes = load(notesKey) || '';
+
+  const html = `
+    <div class="card">
+      <div class="sec">Month ${m} Summary — ${isRetail?'Vincitore Retail Collection':'Vincitore Community'}</div>
+      ${summaryHTML}
+    </div>
+
+    <div class="card">
+      <div class="sec">KPI Tracker — Enter weekly figures below</div>
+      <div style="font-size:11px;color:#888;margin-bottom:10px">
+        Weekly KPIs: enter the figure at the end of each week. Monthly KPIs: enter once at month end.
+      </div>
+      ${tableHTML}
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="sec">Follower Growth — Month ${m}</div>
+        <div class="chart-wrap"><canvas id="folChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="sec">Engagement Rate (%) — Month ${m}</div>
+        <div class="chart-wrap"><canvas id="engChart"></canvas></div>
+      </div>
+    </div>
+
+    <div class="enq-row">
+      <div class="enq-box">
+        <div class="enq-title">Organic Leasing Enquiries — Month ${m}</div>
+        <table class="enq-tbl">
+          <thead><tr><th>Date</th><th>Name / Brand</th><th>Channel</th><th>Type</th><th>Status</th><th></th></tr></thead>
+          <tbody id="enqBody">${enqRows||'<tr><td colspan="6" style="color:#bbb;font-style:italic;padding:10px">No enquiries logged yet</td></tr>'}</tbody>
+        </table>
+        <button class="btn-add-enq" onclick="addEnq('${enqKey}')">+ Add enquiry</button>
+      </div>
+      <div class="enq-box">
+        <div class="enq-title">Weekly Notes / Observations</div>
+        <textarea class="notes-inp${isRetail?' retail':''}" 
+          placeholder="Add weekly notes, content observations, what worked, what didn't..."
+          onchange="save('${notesKey}',this.value)">${notes}</textarea>
+        <div style="font-size:10px;color:#bbb;margin-top:6px">Notes auto-save as you type</div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('pageContent').innerHTML = html;
+
+  // Render charts
+  const weeks = ['Week 1','Week 2','Week 3','Week 4'];
+
+  const folCtx = document.getElementById('folChart');
+  if(folCtx._chart) folCtx._chart.destroy();
+  folCtx._chart = new Chart(folCtx, {
+    type:'line',
+    data:{
+      labels:weeks,
+      datasets:[
+        {label:'Instagram',data:igFolData,borderColor:'#8B2252',backgroundColor:'#8B225222',pointBackgroundColor:'#8B2252',tension:.4,fill:true,pointRadius:5},
+        {label:'LinkedIn',data:liFolData,borderColor:'#0a66c2',backgroundColor:'transparent',pointBackgroundColor:'#0a66c2',tension:.4,pointRadius:4},
+        {label:'Facebook',data:fbFolData,borderColor:'#185fa5',backgroundColor:'transparent',pointBackgroundColor:'#185fa5',tension:.4,pointRadius:4},
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:10}}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10}},beginAtZero:true}}}
+  });
+
+  const engCtx = document.getElementById('engChart');
+  if(engCtx._chart) engCtx._chart.destroy();
+  engCtx._chart = new Chart(engCtx, {
+    type:'bar',
+    data:{
+      labels:weeks,
+      datasets:[{
+        label:'Engagement %',data:engData,
+        backgroundColor:color+'99',borderColor:color,borderWidth:1,borderRadius:4,
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false},ticks:{font:{size:10}}},y:{grid:{color:'rgba(0,0,0,0.04)'},ticks:{font:{size:10},callback:v=>v+'%'},beginAtZero:true,max:10}}}
+  });
+}
+
+// ════ ENQUIRIES ════
+function updateEnq(key,i,field,val){
+  const d=load(key)||[];
+  if(d[i])d[i][field]=val;
+  save(key,d);
+}
+function addEnq(key){
+  const d=load(key)||[];
+  d.push({date:'',name:'',channel:'',type:'',status:''});
+  save(key,d);
+  renderAll();
+}
+function delEnq(key,i){
+  const d=load(key)||[];
+  d.splice(i,1);
+  save(key,d);
+  renderAll();
+}
+
+// ════ INIT ════
+renderAll();
+</script>
+</body>
+</html>
